@@ -4,7 +4,7 @@
 
 ## 使用者需要注意
 
-CLI 与 `@calcit/procs` 配对官方 **0.48.0**，按 `deps.cirru` 安装完整模块图并重新生成 JS。
+CLI 与 `@calcit/procs` 配对官方 **0.49.0**，按 `deps.cirru` 安装完整模块图并重新生成 JS。
 模块版本为 Theme **0.6.8**、Alerts **0.14.13**、Reel **0.11.11**、UI **0.16.7**、
 Respo **0.20.1**、JS-FFI **0.2.26** 和传递 Router **0.12.19**。
 这是现代名义 RespoEvent 图，不能与旧 Map DOM handler 合同混装；三个 DOM handler 已同步。
@@ -12,7 +12,7 @@ Respo **0.20.1**、JS-FFI **0.2.26** 和传递 Router **0.12.19**。
 Respo 派发槽和页面回调使用具名 `Op`，开发面板和快捷键通过独立回调传递 `reel.typed/Control`。Alerts Prompt 的匿名状态事件只在渲染入口解码，查看器游标和状态键使用 Respo 的 `CoordKey` union。
 
 四处数值 spacer 保持原宽高；缺失帧的 `nothing` 原被误当作宽度，现在按文字显示，避免无效 CSS。
-原错误协议、参数开放边界、HUD 与保存顺序保持；未添加测试脚本或放宽类型门禁。
+原错误协议、参数开放边界、HUD 与保存顺序保持；缓存结果、查看器状态和 Alerts 操作解码保留明确的开放入口，未放宽类型门禁。
 
 错误帧源码使用公开 CirruQuote `.to-list` / `.leaf-text` Option 分支：列表在进入 Theme 前
 按递归 `String | List<CirruNode>` 模型受检解码，叶根继续显示原 token，避免内部转换对叶根抛错。
@@ -29,7 +29,7 @@ Respo 派发槽和页面回调使用具名 `Op`，开发面板和快捷键通过
 
 ## 开发与门禁
 
-使用 Node.js 24、Yarn 4.18.0、Vite 8.3.1 和 Calcit 0.48.0。
+使用 Node.js 24、Yarn 4.18.0、Vite 8.3.1 和 Calcit 0.49.0。
 项目使用 `calcit.cirru`、`deps.cirru`，不恢复 `compact.cirru` 或 `package.cirru`，不提交 `js-out`。
 
 ```sh
@@ -45,7 +45,7 @@ yarn dev
 ```
 
 `yarn dev` 编译一次并启动 Vite；持续编辑时另开终端运行 `calcit calcit.cirru js -w`。
-Caps 严格安装应解析上述 7 个模块，并校验 Calcit / procs 均为 0.48.0。Node 回归单独生成测试用的 HTML 渲染入口。
+Caps 严格安装应解析上述 7 个模块，并校验 Calcit / procs 均为 0.49.0。Node 回归单独生成测试用的 HTML 渲染入口。
 `calcit.cirru` 是非 generated 的项目源码，保留文本 diff 供评审。
 
 ## 0.35.1 历史验收

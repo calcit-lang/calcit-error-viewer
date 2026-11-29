@@ -256,7 +256,7 @@
                               <> $ .unwrap $ .leaf-text (:code target)
                     div ({}) (<> |nothing)
           :examples $ []
-          :schema $ quote $ Fn (Map respo.schema/CoordKey V) schema/ErrorData Bool Bool (-> respo.schema/Component) (:generics V) (:features :io :state)
+          :schema $ quote $ Fn (Map respo.schema/CoordKey V) schema/ErrorData Bool Bool (-> respo.schema/Component) (:generics V) (:features :io :state) (:open :decode)
         'css-args-area $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle css-args-area
             {} $ |& $ merge
@@ -283,7 +283,7 @@
           :schema $ quote $ Fn
             Fn (Map respo.schema/CoordKey V) Bool (-> respo.schema/Element) (:features :io :state)
             Map respo.schema/CoordKey V
-            , Bool (-> respo.schema/Element) (:generics V) (:features :erased-cache :io :state)
+            , Bool (-> respo.schema/Element) (:generics V) (:features :erased-cache :io :state) (:open :decode)
         'style-color-fn $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle style-color-fn
             {} $ |& $ {}
@@ -444,7 +444,7 @@
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (nil? build-errors)
+            if (js-nullish? build-errors)
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (_reel _prev) (render-app!) &unit
                 reset! *reel $ typed/refresh updater @*reel schema/store
@@ -539,6 +539,7 @@
           :schema $ quote $ Fn Input
             -> $ Option Op
             :generics Input
+            :open :decode
         'parse-error-text $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn parse-error-text (text)
             try

@@ -1,5 +1,5 @@
 
-{} (:calcit-version |0.58.2)
+{} (:calcit-version |0.60.1)
   :version |0.0.3
   :dependencies $ {} (|Cirru/calcit-theme.calcit |0.6.11)
     |Respo/alerts.calcit |0.14.18

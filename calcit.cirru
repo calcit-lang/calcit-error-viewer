@@ -380,11 +380,11 @@
         'fetch-error-file! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn fetch-error-file! () (hint-fn Async)
             match
-              js-await $ js-ffi.shared/fetch-response $ str |http://localhost: config/exposed-port |/load-error
+              calcit.js/js-await $ js-ffi.shared/fetch-response $ str |http://localhost: config/exposed-port |/load-error
               (:ok response)
                 if (response :ok?)
                   match
-                    js-await $ js-ffi.shared/response-text response
+                    calcit.js/js-await $ js-ffi.shared/response-text response
                     (:ok text)
                       match (app.schema/parse-error-text text)
                         (:ok data)
@@ -400,7 +400,7 @@
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
-            if config/dev? $ load-console-formatter!
+            if config/dev? $ calcit.js/load-console-formatter!
             render-app!
             add-watch! *reel :changes $ fn (_reel _prev) (render-app!) &unit
             listen-devtools! |a on-control!

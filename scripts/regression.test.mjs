@@ -20,7 +20,7 @@ const parse_error_text = (text) => {
 };
 const alertState = (...args) => clt.option_$o_unwrap(decode_op(clt._$o__$o_(t.states, ...args)));
 const field = (v, k) => clt.option_$o_unwrap(clt.get(v, k));
-const nth = (v, i) => clt.option_$o_unwrap(clt.nth(v, i));
+const nth = (v, i) => clt.option_$o_unwrap(clt.get(v, i));
 
 function coreClick(node) {
   if (node == null) return;
@@ -43,10 +43,10 @@ function coreClick(node) {
 test('nested and root state updates preserve the state tree, not a nested store', () => {
   const nested = updater(store, op(t.states, list(t.viewer), map(t.pointer, 2)), 'nested', 1);
   assert.equal(field(field(field(field(nested, t.states), t.viewer), t.data), t.pointer), 2);
-  assert.equal(clt.contains_$q_(field(nested, t.states), t.states), false);
+  assert.equal((clt.get(field(nested, t.states), t.states).tag === 'some'), false);
   const root = updater(nested, alertState(list(), map(t.pointer, 1)), 'root', 2);
   assert.equal(field(field(field(root, t.states), t.data), t.pointer), 1);
-  assert.equal(clt.contains_$q_(field(root, t.states), t.viewer), true);
+  assert.equal((clt.get(field(root, t.states), t.viewer).tag === 'some'), true);
   const mixed = updater(root, op(t.states, list(t.viewer, 'item'), false), 'mixed', 3);
   assert.equal(field(field(field(field(mixed, t.states), t.viewer), 'item'), t.data), false);
   const mixedRoot = updater(mixed, op(t.states, list(2, 'item'), false), 'mixed-root', 4);

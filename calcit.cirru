@@ -513,9 +513,11 @@
         'ArgAtom $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defunion ArgAtom String Number Bool Tag CirruQuote
           :examples $ []
+          :schema $ quote UnionDef
         'ArgValue $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defunion ArgValue ArgAtom (List ArgAtom) (Map Tag ArgAtom)
           :examples $ []
+          :schema $ quote UnionDef
         'ErrorData $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct ErrorData (:message String)
             :stack $ List app.schema/ErrorFrame
@@ -539,9 +541,11 @@
           :code $ quote $ defunion RawErrorField String
             List $ Map Tag RawFrameField
           :examples $ []
+          :schema $ quote UnionDef
         'RawFrameField $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defunion RawFrameField String Tag CirruQuote (List ArgValue)
           :examples $ []
+          :schema $ quote UnionDef
         'Store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct Store
             :error-data $ Option app.schema/ErrorData

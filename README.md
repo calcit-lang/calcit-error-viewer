@@ -2,6 +2,8 @@
 
 用于在页面查看 Calcit 错误、调用栈和 Cirru 高亮。
 
+- 在线浏览源码（Calcit Viewer）：[calcit-lang/calcit-error-viewer](https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit-error-viewer)
+
 ## 使用者需要注意
 
 CLI 与 `@calcit/procs` 配对官方 **0.61.0**，按 `deps.cirru` 安装完整模块图并重新生成 JS。

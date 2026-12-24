@@ -2,7 +2,7 @@
 
 用于在页面查看 Calcit 错误、调用栈和 Cirru 高亮。
 
-- 在线浏览源码（Calcit Viewer）：[calcit-lang/calcit-error-viewer](https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit-error-viewer)
+- 在线浏览源码（Calcit Viewer）：<a href="https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit-error-viewer" target="_blank" rel="noopener noreferrer">calcit-lang/calcit-error-viewer</a>
 
 ## 使用者需要注意
 

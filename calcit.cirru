@@ -35,19 +35,24 @@
                   (:some error-data)
                     div
                       {} $ :class-name css/expand
-                      comp-viewer (>> states :viewer) error-data (:show-core? store) (:cirru? store)
+                      comp-viewer (>> states :viewer) error-data (:show-core? store) (:cirru? store) (:repo store)
                   (:none)
                     div
-                      {}
-                        :class-name $ str-spaced css/expand css/center css-main
-                        :on-click $ fn (e d!)
-                          fn-type $ Fn respo.schema/RespoEvent
-                            Fn schema/Op (-> Unit) (:features :io :state)
-                            -> Unit
-                            :features :io :state
-                          click-load!
-                      memof1-call-binary comp-header (>> states :header) (:show-core? store)
-                      <> "|Click to load error info in Cirru Edn"
+                      {} $ :class-name $ str-spaced css/expand css/column
+                      div
+                        {} $ :style $ {} (:max-width 420) (:width |100%) (:margin "|0 auto")
+                        comp-repo-bar $ :repo store
+                      div
+                        {}
+                          :class-name $ str-spaced css/expand css/center css-main
+                          :on-click $ fn (e d!)
+                            fn-type $ Fn respo.schema/RespoEvent
+                              Fn schema/Op (-> Unit) (:features :io :state)
+                              -> Unit
+                              :features :io :state
+                            click-load!
+                        memof1-call-binary comp-header (>> states :header) (:show-core? store)
+                        <> "|Click to load error info in Cirru Edn"
                 if dev?
                   div ({})
                     comp-typed-reel (>> states :reel) reel ({}) on-control
@@ -61,11 +66,23 @@
             -> respo.schema/Component
             :features :io :js-ffi :state
         'comp-entry $ %{} 'CodeEntry
-          :code $ quote $ defcomp comp-entry (entry kind selected? on-select)
+          :code $ quote $ defcomp comp-entry (entry kind selected? on-select repo)
             let
-                parts $ split entry |/
-                ns $ .unwrap-or (nth parts 0) |-
-                def-name $ .unwrap-or (nth parts 1) |-
+                parts $ split-once entry |/
+                ns $ match parts
+                  (:some pair)
+                    let
+                        s $ .unwrap-or (first pair) |
+                      if (empty? s) |- s
+                  (:none)
+                    if (empty? entry) |- entry
+                def-name $ match parts
+                  (:some pair)
+                    let
+                        s $ .unwrap-or (last pair) |
+                      if (empty? s) |- s
+                  (:none) |-
+                viewer-url $ schema/build-viewer-entry-url repo entry
               div
                 {}
                   :class-name $ str-spaced css/row-parted style-entry
@@ -87,16 +104,23 @@
                   div
                     {} $ :style $ {} (:font-size 10) (:line-height |14px)
                     <> ns
-                match kind
-                  :syntax $ <> |syntax $ str-spaced style-tag style-color-syntax
-                  :macro $ <> |macro $ str-spaced style-tag style-color-macro
-                  :fn $ <> |fn $ str-spaced style-tag style-color-fn
-                  _ $ <> $ str kind
+                div
+                  {} $ :class-name css/row-middle
+                  match viewer-url
+                    (:some url)
+                      a $ {} (:href url) (:target |_blank) (:rel "|noopener noreferrer") (:class-name style-viewer-link) (:inner-text "|Viewer ↗") (:title "|Open definition in Calcit Viewer")
+                    (:none)
+                      span $ {}
+                  match kind
+                    :syntax $ <> |syntax $ str-spaced style-tag style-color-syntax
+                    :macro $ <> |macro $ str-spaced style-tag style-color-macro
+                    :fn $ <> |fn $ str-spaced style-tag style-color-fn
+                    _ $ <> $ str kind
           :schema $ quote $ Fn String Tag Bool
             Fn
               Fn schema/Op $ -> Unit
               -> Unit
-            -> respo.schema/Component
+            , String (-> respo.schema/Component)
         'comp-header $ %{} 'CodeEntry
           :code $ quote $ defn comp-header (states show-core?)
             let
@@ -140,6 +164,45 @@
                     d! $ app.schema/Op :toggle-core
                 .render error-plugin
           :schema $ quote $ Fn respo.schema/States Bool (-> respo.schema/Element) (:features :io :state)
+        'comp-repo-bar $ %{} 'CodeEntry
+          :code $ quote $ defn comp-repo-bar (repo)
+            div
+              {} (:class-name css/row-middle)
+                :style $ {} (:padding "|4px 8px")
+                  :border-bottom $ str "|1px solid " $ hsl 0 0 70 0.15
+                  :gap 6
+              span $ {} (:inner-text |Repo)
+                :style $ {} (:font-size 11)
+                  :color $ hsl 0 0 60
+                  :white-space :nowrap
+              input $ {} (:value repo) (:placeholder "|owner/repo (Calcit Viewer)")
+                :title "|GitHub owner/repo or URL for Calcit Viewer deep links"
+                :style $ {} (:flex 1) (:min-width 0)
+                  :background-color $ hsl 0 0 12
+                  :color $ hsl 0 0 85
+                  :border $ str "|1px solid " $ hsl 0 0 35
+                  :border-radius |3px
+                  :padding "|2px 6px"
+                  :font-size 12
+                  :font-family ui/font-code
+                  :outline :none
+                :on-input $ fn (e d!)
+                  fn-type $ Fn respo.schema/RespoEvent
+                    Fn schema/Op $ -> Unit
+                    -> Unit
+                  let
+                      next-repo $ match
+                        js-nullish->option $ :value e
+                        (:some event-value)
+                          match event-value
+                            (String s) s
+                            (Number n) (to-string n)
+                            (Bool b) (to-string b)
+                            (Tag t) (to-string t)
+                            _ |
+                        (:none) |
+                    d! $ app.schema/Op :set-repo next-repo
+          :schema $ quote $ Fn String (-> respo.schema/Element) (:features :js-ffi)
         'comp-tiny-entry $ %{} 'CodeEntry
           :code $ quote $ defn comp-tiny-entry (path selected?)
             div
@@ -150,7 +213,7 @@
               <> path
           :schema $ quote $ Fn String Bool (-> respo.schema/Element)
         'comp-viewer $ %{} 'CodeEntry
-          :code $ quote $ defcomp comp-viewer (states error-data show-core? cirru?)
+          :code $ quote $ defcomp comp-viewer (states error-data show-core? cirru? repo)
             let
                 cursor $ match (get states :cursor)
                   (:some v)
@@ -173,6 +236,7 @@
                       :border-right $ str "|1px solid " $ hsl 0 0 70 0.2
                       :overflow :auto
                   memof1-call-binary comp-header (>> states :header) show-core?
+                  comp-repo-bar repo
                   keyed->
                     {}
                       :class-name $ str-spaced css/expand css/column
@@ -184,8 +248,10 @@
                           and (not show-core?)
                             starts-with? (:def info) |calcit.core/
                           keyed-element idx $ comp-tiny-entry (:def info) selected?
-                          keyed-component idx $ comp-entry (:def info) (:kind info) selected? $ fn (d!)
-                            d! $ app.schema/Op :states cursor $ respo.schema/state-value (assoc state :pointer idx)
+                          keyed-component idx $ comp-entry (:def info) (:kind info) selected?
+                            fn (d!)
+                              d! $ app.schema/Op :states cursor $ respo.schema/state-value (assoc state :pointer idx)
+                            , repo
                 div
                   {}
                     :class-name $ str-spaced css/expand css/column
@@ -195,14 +261,22 @@
                       :style $ {} (:color :red) (:font-size 16)
                     <> $ :message error-data
                     if-let (target target-option)
-                      span $ {} (:inner-text |Cirru)
-                        :style $ if cirru?
-                          {} (:cursor :pointer) (:user-select :none)
-                            :color $ hsl 200 90 80
-                          {} (:cursor :pointer) (:user-select :none)
-                            :color $ hsl 0 0 40
-                        :on-click $ fn (e d!)
-                          d! $ app.schema/Op :toggle-cirru
+                      div
+                        {} $ :class-name css/row-middle
+                        match
+                          schema/build-viewer-entry-url repo $ :def target
+                          (:some url)
+                            a $ {} (:href url) (:target |_blank) (:rel "|noopener noreferrer") (:class-name style-viewer-link) (:inner-text "|Open in Viewer ↗") (:title "|Open selected definition in Calcit Viewer")
+                          (:none)
+                            span $ {}
+                        span $ {} (:inner-text |Cirru)
+                          :style $ if cirru?
+                            {} (:cursor :pointer) (:user-select :none)
+                              :color $ hsl 200 90 80
+                            {} (:cursor :pointer) (:user-select :none)
+                              :color $ hsl 0 0 40
+                          :on-click $ fn (e d!)
+                            d! $ app.schema/Op :toggle-cirru
                       div $ {}
                   if-let (target target-option)
                     let
@@ -253,7 +327,7 @@
                             (:none)
                               <> $ .unwrap $ .leaf-text (:code target)
                     div ({}) (<> |nothing)
-          :schema $ quote $ Fn respo.schema/States schema/ErrorData Bool Bool (-> respo.schema/Component) (:features :io :js-ffi :state) (:open :decode)
+          :schema $ quote $ Fn respo.schema/States schema/ErrorData Bool Bool String (-> respo.schema/Component) (:features :io :js-ffi :state) (:open :decode)
         'css-args-area $ %{} 'CodeEntry
           :code $ quote $ defstyle css-args-area
             {} $ |& $ {} (:white-space :pre) (:font-family ui/font-code) (:line-height |21px) (:max-height |40vh) (:overflow :auto)
@@ -316,6 +390,17 @@
               :border-bottom $ str "|1px solid " $ hsl 0 0 50 0.3
               :opacity 0.5
           :schema $ quote String
+        'style-viewer-link $ %{} 'CodeEntry
+          :code $ quote $ defstyle style-viewer-link
+            {}
+              |& $ {}
+                :color $ hsl 200 80 72
+                :font-size 11
+                :text-decoration :none
+                :margin-right 6
+                :white-space :nowrap
+              |&:hover $ {} $ :text-decoration :underline
+          :schema $ quote String
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.container $ :require (respo-ui.core :as ui)
           respo.core :refer $ defcomp defeffect <> >> div button textarea span input keyed-> keyed-component keyed-element pre a
@@ -346,6 +431,10 @@
                 and (integer? parsed) (>= parsed 1) (<= parsed 65535)
                 , parsed 6011
           :schema $ quote Number
+        'initial-repo $ %{} 'CodeEntry
+          :code $ quote $ def initial-repo
+            trim $ .unwrap-or (get-env |repo) |
+          :schema $ quote String
         'site $ %{} 'CodeEntry
           :code $ quote $ def site
             {} (:dev-ui |http://localhost:8100/main-fonts.css) (:release-ui |http://cdn.tiye.me/favored-fonts/main-fonts.css) (:cdn-url |http://cdn.tiye.me/calcit-workflow/) (:title |Calcit) (:icon |http://cdn.tiye.me/logo/mvc-works.png) (:storage-key |workflow)
@@ -355,7 +444,8 @@
     'app.main $ %{} 'FileEntry
       :defs $ {}
         '*reel $ %{} 'CodeEntry
-          :code $ quote $ defref *reel (typed/new-reel schema/store)
+          :code $ quote $ defref *reel
+            typed/new-reel $ assoc schema/store :repo config/initial-repo
           :schema $ quote $ Ref (typed/State schema/Op schema/Store)
         'dispatch! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch! (action)
@@ -494,6 +584,7 @@
           :code $ quote $ defenum Op
             :states (List respo.schema/CoordKey) respo.schema/StateValue
             :set-error app.schema/ErrorData
+            :set-repo String
             :toggle-core
             :toggle-cirru
           :schema $ quote EnumDef
@@ -509,11 +600,85 @@
             :error-data $ Option app.schema/ErrorData
             :show-core? Bool
             :cirru? Bool
+            :repo String
             :states $ Map respo.schema/CoordKey respo.schema/StateValue
           :schema $ quote StructDef
         'ViewerState $ %{} 'CodeEntry
           :code $ quote $ defstruct ViewerState (:pointer Number)
           :schema $ quote StructDef
+        'build-viewer-def-url $ %{} 'CodeEntry
+          :code $ quote $ defn build-viewer-def-url (repo ns def-name)
+            let
+                ns-trimmed $ trim ns
+                def-trimmed $ trim def-name
+              if
+                or (empty? ns-trimmed) (empty? def-trimmed)
+                , None $ match (normalize-viewer-repo repo)
+                  (:some normalized-repo)
+                    match (split-once normalized-repo |/)
+                      (:some repo-pair)
+                        Some $ str |https://repo.calcit-lang.org/calcit-viewer/?repo=
+                          encode-uri-component $ .unwrap-or (first repo-pair) |
+                          , |/
+                            encode-uri-component $ .unwrap-or (last repo-pair) |
+                            , |&ns= (encode-uri-component ns-trimmed) |&def= $ encode-uri-component def-trimmed
+                      (:none) None
+                  (:none) None
+          :schema $ quote $ Fn String String String
+            -> $ Option String
+          :tests $ []
+            %{} 'TestEntry (:name |valid-owner-repo)
+              :code $ quote $ assert= (app.schema/build-viewer-def-url |calcit-lang/calcit-error-viewer |app.main |render-app)
+                Some |https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit-error-viewer&ns=app.main&def=render-app
+            %{} 'TestEntry (:name |github-url-normalization)
+              :code $ quote $ do
+                assert=
+                  app.schema/build-viewer-def-url "|  https://github.com/calcit-lang/calcit-error-viewer/  " |app.schema |Store
+                  Some |https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit-error-viewer&ns=app.schema&def=Store
+                assert=
+                  app.schema/build-viewer-def-url |https://github.com/calcit-lang/calcit-error-viewer.git |app.schema |Op
+                  Some |https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit-error-viewer&ns=app.schema&def=Op
+                assert=
+                  app.schema/build-viewer-def-url |github.com/calcit-lang/calcit-error-viewer/tree/main |app.config |dev?
+                  Some |https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit-error-viewer&ns=app.config&def=dev%3F
+            %{} 'TestEntry (:name |empty-or-invalid-returns-none)
+              :code $ quote $ do
+                assert= (app.schema/build-viewer-def-url | |app.main |main!) None
+                assert= (app.schema/build-viewer-def-url "|   " |app.main |main!) None
+                assert= (app.schema/build-viewer-def-url |calcit-lang |app.main |main!) None
+                assert= (app.schema/build-viewer-def-url |calcit-lang/ |app.main |main!) None
+                assert= (app.schema/build-viewer-def-url |/calcit-error-viewer |app.main |main!) None
+                assert= (app.schema/build-viewer-def-url |calcit-lang/calcit-error-viewer | |main!) None
+                assert= (app.schema/build-viewer-def-url |calcit-lang/calcit-error-viewer |app.main |) None
+                assert= (app.schema/build-viewer-def-url |calcit-lang/calcit-error-viewer "|  " "|  ") None
+            %{} 'TestEntry (:name |special-chars-encoding)
+              :code $ quote $ do
+                assert= (app.schema/build-viewer-def-url |calcit-lang/calcit |app.main |main!)
+                  Some |https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit&ns=app.main&def=main%21
+                assert= (app.schema/build-viewer-def-url |calcit-lang/calcit |app.util |empty?)
+                  Some |https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit&ns=app.util&def=empty%3F
+                assert= (app.schema/build-viewer-def-url |calcit-lang/calcit |calcit.core |/)
+                  Some |https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit&ns=calcit.core&def=%2F
+                assert= (app.schema/build-viewer-def-url |calcit-lang/calcit |app.ns |a/b&c=d)
+                  Some |https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit&ns=app.ns&def=a%2Fb%26c%3Dd
+        'build-viewer-entry-url $ %{} 'CodeEntry
+          :code $ quote $ defn build-viewer-entry-url (repo entry)
+            match (split-frame-def entry)
+              (:some pair)
+                build-viewer-def-url repo
+                  .unwrap-or (first pair) |
+                  .unwrap-or (last pair) |
+              (:none) None
+          :schema $ quote $ Fn String String
+            -> $ Option String
+          :tests $ [] $ %{} 'TestEntry (:name |qualified-and-unqualified-entries)
+            :code $ quote $ do
+              assert= (app.schema/build-viewer-entry-url |calcit-lang/calcit-error-viewer |app.main/main!)
+                Some |https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit-error-viewer&ns=app.main&def=main%21
+              assert= (app.schema/build-viewer-entry-url |calcit-lang/calcit |calcit.core//)
+                Some |https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit&ns=calcit.core&def=%2F
+              assert= (app.schema/build-viewer-entry-url |calcit-lang/calcit |fixture) None
+              assert= (app.schema/build-viewer-entry-url |calcit-lang/calcit |) None
         'decode-op $ %{} 'CodeEntry
           :doc "|Decode a local nominal operation or the anonymous state event emitted by Alerts."
           :code $ quote $ defn decode-op (raw)
@@ -533,6 +698,74 @@
             :generics Input
             :features :erased-cache
             :open :decode
+        'encode-char-code $ %{} 'CodeEntry
+          :code $ quote $ defn encode-char-code (c code)
+            cond
+                unreserved-char-code? code
+                , c
+              (< code 128) (percent-encode-byte code)
+              (< code 2048)
+                str
+                  percent-encode-byte $ bit-or 192 $ bit-shr code 6
+                  percent-encode-byte $ bit-or 128 $ bit-and code 63
+              (< code 65536)
+                str
+                  percent-encode-byte $ bit-or 224 $ bit-shr code 12
+                  percent-encode-byte $ bit-or 128 $ bit-and (bit-shr code 6) 63
+                  percent-encode-byte $ bit-or 128 $ bit-and code 63
+              true $ str
+                percent-encode-byte $ bit-or 240 $ bit-shr code 18
+                percent-encode-byte $ bit-or 128 $ bit-and (bit-shr code 12) 63
+                percent-encode-byte $ bit-or 128 $ bit-and (bit-shr code 6) 63
+                percent-encode-byte $ bit-or 128 $ bit-and code 63
+          :schema $ quote $ Fn String Number (-> String)
+        'encode-uri-component $ %{} 'CodeEntry
+          :code $ quote $ defn encode-uri-component (text)
+            .join-string
+              map (.chars text)
+                fn (c)
+                  encode-char-code c $ get-char-code c
+              , |
+          :schema $ quote $ Fn String (-> String)
+        'hex-digit $ %{} 'CodeEntry
+          :code $ quote $ defn hex-digit (n)
+            .unwrap-or (get |0123456789ABCDEF n) |0
+          :schema $ quote $ Fn Number (-> String)
+        'normalize-viewer-repo $ %{} 'CodeEntry
+          :code $ quote $ defn normalize-viewer-repo (raw)
+            let
+                trimmed $ trim raw
+                without-host $ cond
+                    starts-with? trimmed |https://github.com/
+                    strip-prefix trimmed |https://github.com/
+                  (starts-with? trimmed |http://github.com/) (strip-prefix trimmed |http://github.com/)
+                  (starts-with? trimmed |github.com/) (strip-prefix trimmed |github.com/)
+                  true trimmed
+                without-query $ match (split-once without-host |?)
+                  (:some pair)
+                    .unwrap-or (first pair) |
+                  (:none) without-host
+                without-hash $ match (split-once without-query |#)
+                  (:some pair)
+                    .unwrap-or (first pair) |
+                  (:none) without-query
+                cleaned $ trim without-hash |/
+              match (split-once cleaned |/)
+                (:some pair)
+                  let
+                      owner $ trim $ .unwrap-or (first pair) |
+                      rest-path $ .unwrap-or (last pair) |
+                      repo-segment $ match (split-once rest-path |/)
+                        (:some seg-pair)
+                          .unwrap-or (first seg-pair) |
+                        (:none) rest-path
+                      repo-name $ trim $ strip-suffix repo-segment |.git
+                    if
+                      or (empty? owner) (empty? repo-name)
+                      , None $ Some $ str owner |/ repo-name
+                (:none) None
+          :schema $ quote $ Fn String
+            -> $ Option String
         'parse-error-text $ %{} 'CodeEntry
           :code $ quote $ defn parse-error-text (text)
             match
@@ -546,10 +779,40 @@
                 Result :err $ str "|Invalid error data: " error
           :schema $ quote $ Fn String
             -> $ Result ErrorData String
+        'percent-encode-byte $ %{} 'CodeEntry
+          :code $ quote $ defn percent-encode-byte (b)
+            str |%
+              hex-digit $ bit-and (bit-shr b 4) 15
+              hex-digit $ bit-and b 15
+          :schema $ quote $ Fn Number (-> String)
+        'split-frame-def $ %{} 'CodeEntry
+          :code $ quote $ defn split-frame-def (entry)
+            match (split-once entry |/)
+              (:some pair)
+                let
+                    ns $ trim $ .unwrap-or (first pair) |
+                    def-name $ trim $ .unwrap-or (last pair) |
+                  if
+                    or (empty? ns) (empty? def-name)
+                    , None $ Some $ [] ns def-name
+              (:none) None
+          :schema $ quote $ Fn String
+            -> $ Option $ Tuple String String
         'store $ %{} 'CodeEntry
           :code $ quote $ def store
-            Store :error-data None :show-core? true :cirru? false :states $ {} $ :cursor ([])
+            Store :error-data None :show-core? true :cirru? false :repo | :states $ {} $ :cursor ([])
           :schema $ quote Store
+        'unreserved-char-code? $ %{} 'CodeEntry
+          :code $ quote $ defn unreserved-char-code? (code)
+            or
+              and (>= code 65) (<= code 90)
+              and (>= code 97) (<= code 122)
+              and (>= code 48) (<= code 57)
+              = code 45
+              = code 46
+              = code 95
+              = code 126
+          :schema $ quote $ Fn Number (-> Bool)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.schema
     'app.updater $ %{} 'FileEntry
@@ -560,7 +823,8 @@
               (:states cursor s)
                 assoc store :states $ update-state-map (:states store) cursor s
               (:set-error e)
-                app.schema/Store :error-data (Some e) :show-core? (:show-core? store) :cirru? (:cirru? store) :states $ :states store
+                assoc store :error-data $ Some e
+              (:set-repo repo) (assoc store :repo repo)
               (:toggle-core) (update store :show-core? not)
               (:toggle-cirru) (update store :cirru? not)
           :schema $ quote $ Fn schema/Store schema/Op String Number (-> schema/Store)

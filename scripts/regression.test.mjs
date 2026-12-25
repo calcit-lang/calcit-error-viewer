@@ -9,7 +9,7 @@ import { new_reel } from '../js-out/reel.typed.mjs';
 import { child_pair_value, component_$q_, component_tree } from '../js-out/respo.util.detect.mjs';
 import { make_string } from '../js-out/respo.render.html.mjs';
 
-const t = clt.init_tags(['states', 'cursor', 'data', 'viewer', 'pointer', 'event', 'click', 'children', 'some', 'toggle-core', 'toggle-cirru', 'show-core?', 'cirru?', 'set-error', 'message', 'stack', 'error-data', 'store']);
+const t = clt.init_tags(['states', 'cursor', 'data', 'viewer', 'pointer', 'event', 'click', 'children', 'some', 'toggle-core', 'toggle-cirru', 'show-core?', 'cirru?', 'set-error', 'set-repo', 'repo', 'message', 'stack', 'error-data', 'store']);
 const map = clt._$n__$M_;
 const list = clt._$L_;
 const op = (...args) => clt._PCT__$o__$o_(Op, ...args);
@@ -81,30 +81,31 @@ test('loading error data preserves existing viewer state and visibility', () => 
   assert.match(make_string(comp_container(new_reel(store), () => {})), /Error Viewer/);
   assert.match(make_string(comp_container(new_reel(next), () => {})), /Error Viewer/);
   const error = clt.option_$o_unwrap(field(next, t['error-data']));
-  const emptyStack = make_string(comp_viewer(map(t.cursor, list()), error, true, false));
+  const emptyStack = make_string(comp_viewer(map(t.cursor, list()), error, true, false, ''));
   assert.match(emptyStack, /fixture/);
   assert.doesNotMatch(emptyStack, /No args|>Cirru</);
   const withFrame = updater(next, op(t['set-error'], parse_error_text('{} (:message |fixture)\n  :stack $ []\n    {} (:def |fixture/main!) (:kind :fn)\n      :args $ []\n      :code $ quote $ println |hello\n')), 'frame', 3);
   const framedError = clt.option_$o_unwrap(field(withFrame, t['error-data']));
-  const selected = make_string(comp_viewer(map(t.cursor, list()), framedError, true, false));
+  const selected = make_string(comp_viewer(map(t.cursor, list()), framedError, true, false, ''));
   assert.match(selected, /fixture/);
   assert.match(selected, /No args/);
   assert.match(selected, />Cirru</);
   assert.match(selected, /hello/);
-  const missingFrame = make_string(comp_viewer(map(t.cursor, list(), t.data, map(t.pointer, 4)), framedError, true, false));
+  const missingFrame = make_string(comp_viewer(map(t.cursor, list(), t.data, map(t.pointer, 4)), framedError, true, false, ''));
   assert.match(missingFrame, /fixture/);
   assert.doesNotMatch(missingFrame, /No args|>Cirru</);
   // Error frames may name an unqualified or missing entry; keep the original dash fallback.
   const fnKind = clt.init_tags(['fn']).fn;
   for (const entry of ['fixture', '']) {
-    const html = make_string(comp_entry(entry, fnKind, false, () => {}));
+    const html = make_string(comp_entry(entry, fnKind, false, () => {}, 'calcit-lang/calcit-error-viewer'));
     assert.match(html, />-</);
+    assert.doesNotMatch(html, /repo\.calcit-lang\.org\/calcit-viewer/);
     if (entry) assert.match(html, />fixture</);
   }
   // A leaf-root quote remains valid error source; use the public leaf/list API.
   const leaf = updater(next, op(t['set-error'], parse_error_text('{} (:message |leaf-fixture)\n  :stack $ []\n    {} (:def |fixture/leaf) (:kind :fn)\n      :args $ []\n      :code $ quote leaf-source\n')), 'leaf', 4);
   const leafError = clt.option_$o_unwrap(field(leaf, t['error-data']));
-  const leafHtml = make_string(comp_viewer(map(t.cursor, list()), leafError, true, true));
+  const leafHtml = make_string(comp_viewer(map(t.cursor, list()), leafError, true, true, ''));
   assert.match(leafHtml, />leaf-source</);
   assert.match(leafHtml, /No args/);
 });
@@ -117,12 +118,34 @@ test('viewer renders heterogeneous stack arguments', () => {
         {} (:sample-key |sample-value)
       :code $ quote |argument-source
 `);
-  const html = make_string(comp_viewer(map(t.cursor, list()), error, true, false));
+  const html = make_string(comp_viewer(map(t.cursor, list()), error, true, false, ''));
   for (const value of ['argument-text', '17', 'false']) {
     assert.ok(html.includes(`>${value}<`), `expected rendered argument ${value}`);
   }
   assert.match(html, /sample-key.*sample-value/);
   assert.doesNotMatch(html, /No args/);
+});
+
+test('repo state and Calcit Viewer deep-link rendering for stack frames', () => {
+  const withRepo = updater(store, op(t['set-repo'], 'https://github.com/calcit-lang/calcit-error-viewer/'), 'repo', 1);
+  assert.equal(field(withRepo, t.repo), 'https://github.com/calcit-lang/calcit-error-viewer/');
+  const fnKind = clt.init_tags(['fn']).fn;
+  const linkedEntry = make_string(comp_entry('app.main/main!', fnKind, false, () => {}, 'https://github.com/calcit-lang/calcit-error-viewer/'));
+  assert.match(linkedEntry, /href="https:\/\/repo\.calcit-lang\.org\/calcit-viewer\/\?repo=calcit-lang\/calcit-error-viewer&(?:amp;)?ns=app\.main&(?:amp;)?def=main%21"/);
+  assert.match(linkedEntry, /target="_blank"/);
+  assert.match(linkedEntry, /rel="noopener noreferrer"/);
+  const unlinkedEntry = make_string(comp_entry('app.main/main!', fnKind, false, () => {}, ''));
+  assert.doesNotMatch(unlinkedEntry, /repo\.calcit-lang\.org\/calcit-viewer/);
+  const error = parse_error_text(`{} (:message |deeplink-fixture)
+  :stack $ []
+    {} (:def |app.util/empty?) (:kind :fn)
+      :args $ []
+      :code $ quote $ empty? x
+`);
+  const viewerHtml = make_string(comp_viewer(map(t.cursor, list()), error, true, false, 'calcit-lang/calcit-error-viewer'));
+  assert.match(viewerHtml, /href="https:\/\/repo\.calcit-lang\.org\/calcit-viewer\/\?repo=calcit-lang\/calcit-error-viewer&(?:amp;)?ns=app\.util&(?:amp;)?def=empty%3F"/);
+  assert.match(viewerHtml, /Open in Viewer/);
+  assert.match(viewerHtml, /placeholder="owner\/repo \(Calcit Viewer\)"/);
 });
 
 

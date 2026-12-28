@@ -26,7 +26,8 @@
           :code $ quote $ defcomp comp-container (reel on-control)
             let
                 store $ :store reel
-                states $ :states store
+                states $ bind-states-value-op (:states store)
+                  fn (cursor next-state) (app.schema/Op :states cursor next-state)
               div
                 {}
                   :class-name $ str-spaced css/global css/fullscreen css/column
@@ -162,7 +163,7 @@
                       Fn schema/Op $ -> Unit
                       -> Unit
                     d! $ app.schema/Op :toggle-core
-                .render error-plugin
+                .ui error-plugin
           :schema $ quote $ Fn respo.schema/States Bool (-> respo.schema/Element) (:features :io :state)
         'comp-repo-bar $ %{} 'CodeEntry
           :code $ quote $ defn comp-repo-bar (repo)
@@ -215,17 +216,9 @@
         'comp-viewer $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-viewer (states error-data show-core? cirru? repo)
             let
-                cursor $ match (get states :cursor)
-                  (:some v)
-                    decode-map-as v $ List respo.schema/CoordKey
-                  (:none)
-                    assert-type ([]) (List respo.schema/CoordKey)
-                state $ match (get states :data)
-                  (:none) (app.schema/ViewerState :pointer 0)
-                  (:some raw-state)
-                    match (try-struct->map raw-state)
-                      (:some m) (decode-map-as m app.schema/ViewerState)
-                      (:none) (decode-map-as raw-state app.schema/ViewerState)
+                bound-states $ bind-states-value-op states $ fn (cursor next-state) (app.schema/Op :states cursor next-state)
+                state-slot $ use-state bound-states app.schema/ViewerState $ app.schema/ViewerState :pointer 0
+                state $ .get state-slot
                 stack $ :stack error-data
                 target-option $ get stack $ :pointer state
               div
@@ -250,7 +243,7 @@
                           keyed-element idx $ comp-tiny-entry (:def info) selected?
                           keyed-component idx $ comp-entry (:def info) (:kind info) selected?
                             fn (d!)
-                              d! $ app.schema/Op :states cursor $ respo.schema/state-value (assoc state :pointer idx)
+                              .set! state-slot (assoc state :pointer idx) d!
                             , repo
                 div
                   {}
@@ -416,6 +409,7 @@
           respo-ui.css :as css
           app.schema :as schema
           js-ffi.browser :as browser
+          respo.hooks :refer $ bind-states-value-op use-state
     'app.config $ %{} 'FileEntry
       :defs $ {}
         'dev? $ %{} 'CodeEntry

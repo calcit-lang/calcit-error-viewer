@@ -203,7 +203,7 @@
                             _ |
                         (:none) |
                     d! $ app.schema/Op :set-repo next-repo
-          :schema $ quote $ Fn String (-> respo.schema/Element) (:features :js-ffi)
+          :schema $ quote $ Fn String (-> respo.schema/Element) (:features :io :js-ffi)
         'comp-tiny-entry $ %{} 'CodeEntry
           :code $ quote $ defn comp-tiny-entry (path selected?)
             div
@@ -212,7 +212,7 @@
                   {} $ :background-color $ hsl 0 0 22
                   {}
               <> path
-          :schema $ quote $ Fn String Bool (-> respo.schema/Element)
+          :schema $ quote $ Fn String Bool (-> respo.schema/Element) (:features :io)
         'comp-viewer $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-viewer (states error-data show-core? cirru? repo)
             let

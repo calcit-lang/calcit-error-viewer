@@ -1,9 +1,9 @@
 
-{} (:calcit-version |>=0.80.8)
+{} (:calcit-version |>=0.80.9)
   :version |0.0.3
-  :dependencies $ {} (|Cirru/calcit-theme.calcit |0.7.1)
-    |Respo/alerts.calcit |0.15.2
-    |Respo/reel.calcit |0.12.2
-    |Respo/respo-ui.calcit |0.19.0
-    |Respo/respo.calcit |0.22.2
+  :dependencies $ {} (|Cirru/calcit-theme.calcit |0.7.2)
+    |Respo/alerts.calcit |0.15.3
+    |Respo/reel.calcit |0.12.4
+    |Respo/respo-ui.calcit |0.21.0
+    |Respo/respo.calcit |0.24.0
     |calcit-lang/js-ffi |0.2.59

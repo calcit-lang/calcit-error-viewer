@@ -121,7 +121,7 @@
             Fn
               Fn schema/Op $ -> Unit
               -> Unit
-            , String (-> respo.schema/Component)
+            , String (-> respo.schema/Component) (:features :io :state)
         'comp-header $ %{} 'CodeEntry
           :code $ quote $ defn comp-header (states show-core?)
             let

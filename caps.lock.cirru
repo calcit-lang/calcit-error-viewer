@@ -1,13 +1,13 @@
 
 {} (:schema-version |1)
   :modules $ {}
-    |Cirru/calcit-theme.calcit $ {} (:commit |21a398f9835910fb8bb9ad5246b3d2f74c7ad542)
+    |Cirru/calcit-theme.calcit $ {} (:commit |9760f622c191ebcb1e6229bf2377ff2609d2ff27)
       :ref-kind :tag
-      :reference |0.7.2
+      :reference |0.7.3
       :repository |Cirru/calcit-theme.calcit
-      :dependencies $ {} (|Respo/reel.calcit |0.12.4)
-        |Respo/respo-ui.calcit |0.21.0
-        |Respo/respo.calcit |0.24.0
+      :dependencies $ {} (|Respo/reel.calcit |0.12.7)
+        |Respo/respo-ui.calcit |0.24.2
+        |Respo/respo.calcit |0.25.2
         |calcit-lang/js-ffi |0.2.59
     |Respo/alerts.calcit $ {} (:commit |cd750a96f9afdfc5f78b86b489170f91544c96b8)
       :ref-kind :tag

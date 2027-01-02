@@ -344,10 +344,13 @@
               (Map m) (format-cirru-edn m)
           :schema $ quote $ Fn schema/ArgValue (-> String)
         'memof1-call-binary $ %{} 'CodeEntry
-          :code $ quote $ defn memof1-call-binary (f first-arg second-arg) (f first-arg second-arg)
+          :code $ quote $ defn memof1-call-binary (f first-arg second-arg)
+            let
+                value $ respo.memo/memo-value-by :header f first-arg second-arg
+              if (respo.util.detect/element? value) value $ raise |Expected-memo-element
           :schema $ quote $ Fn
             Fn respo.schema/States Bool (-> respo.schema/Element) (:features :io :state)
-            , respo.schema/States Bool (-> respo.schema/Element) (:features :erased-cache :io :state) (:open :decode)
+            , respo.schema/States Bool (-> respo.schema/Element) (:features :erased-cache :io :js-ffi :state) (:open :decode)
         'style-color-fn $ %{} 'CodeEntry
           :code $ quote $ defstyle style-color-fn
             {} $ |& $ {}
